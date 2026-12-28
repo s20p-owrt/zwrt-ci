@@ -27,7 +27,7 @@ on:
         type: string
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: zwrt-build-${{ github.run_id }}
@@ -53,3 +53,31 @@ jobs:
       short: d847n
       mode: ${{ inputs.mode }}
       ref: ${{ inputs.ref }}
+
+  release:
+    name: Publish GitHub Release
+    needs: [d840n, d847n]
+    if: ${{ always() && (needs.d840n.result == 'success' || needs.d847n.result == 'success') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Publish Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: zwrt-${{ inputs.mode }}-r${{ github.run_number }}
+          name: ZWRT ${{ inputs.mode }} build #${{ github.run_number }}
+          files: dist/*
+          body: |
+            ZWRT 云端编译产物（${{ inputs.mode }}）
+
+            - 上游：fxfall/ZWRT @ ${{ inputs.ref }}
+            - 运行：${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+            `plugins` 为完整插件版 sysupgrade；`pure_itb` 含裸 initramfs.itb 与带 480 字节 ZTE 头的 initramfs-zte480.bin。
