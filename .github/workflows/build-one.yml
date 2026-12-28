@@ -181,15 +181,7 @@ jobs:
               --slot-size 0x2000000 \
               -v "ImmortalWrt 25.12-SNAPSHOT" \
               -p "$product"
-            MODEL="$model" python3 - <<'PY'
-import os
-from pathlib import Path
-p = Path(f"dist/zwrt-zte-zx279133-{os.environ['MODEL']}-initramfs-zte480.bin")
-b = p.read_bytes()
-assert b[:16].hex() == "999999994444444455555555aaaaaaaa", b[:16].hex()
-assert b[480:484] == bytes.fromhex("d00dfeed"), b[480:484].hex()
-print("verified ZTE 480-byte header:", p.name, len(b), "bytes")
-PY
+            MODEL="$model" python3 -c 'import os; from pathlib import Path; p=Path("dist/zwrt-zte-zx279133-%s-initramfs-zte480.bin" % os.environ["MODEL"]); b=p.read_bytes(); assert b[:16].hex()=="999999994444444455555555aaaaaaaa", b[:16].hex(); assert b[480:484]==bytes.fromhex("d00dfeed"), b[480:484].hex(); print("verified ZTE 480-byte header:", p.name, len(b), "bytes")'
           fi
           [ -f "$out/sha256sums" ] && cp "$out/sha256sums" "dist/sha256sums-${{ inputs.short }}"
           cp "$out/config.buildinfo" "dist/config.buildinfo-${{ inputs.short }}" 2>/dev/null || true
