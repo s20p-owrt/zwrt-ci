@@ -1,0 +1,51 @@
+# ZWRT Cloud Build (SK-D840N / SK-D847N)
+
+给创维 **SK-D840N** 和 **SK-D847N** 用的 ZWRT 云端编译工程，和 `s20p-owrt-ci` 分开维护。
+每次在 GitHub Actions 里手动选择机型/版本，自动拉取 `fxfall/ZWRT` 上游、套用本地插件包、编译并把固件上传到 Artifacts。
+
+## 支持的机型
+
+| 短名 | ZWRT profile | 说明 |
+| --- | --- | --- |
+| `d840n` | `skyworth_sk-d840n` | SK-D840N |
+| `d847n` | `skyworth_sk-d847n` | SK-D847N（MT7916 Wi-Fi 6 + zmesh/prplmesh） |
+
+## 构建类型
+
+- **`plugins`**（默认）：完整插件版，产出 `*-squashfs-sysupgrade.bin`，用于已刷 ZWRT 设备的日常 sysupgrade 升级。
+  插件集按参考固件 `upstream_b3bbdd69_d847n_honk_plugins`：
+  - Honk（`honk` + `luci-app-honk` + `luci-lib-daeuniverse` + BTF）
+  - Prism（`luci-app-prism`，含预置 mihomo / sing-box 核心与 UI）
+  - Tailscale（`tailscale` + `luci-app-tailscale-community` + 中文包）
+  - zmesh 全套、`prplmesh`、`wpad-openssl`、MT7916 Wi-Fi（仅 D847N）
+  - `luci-app-flowproxy`、`luci-app-zte-iptv`、`luci-app-zte-sqm`、`luci-app-zte-pon`
+  - `luci-theme-aerowrt`、`luci-theme-design`、`v2ray-geoip/geosite` 等
+- **`pure_itb`**：纯净首刷内存版，产出 `*-initramfs.itb`，只在原厂首次刷入时用一次；按约定不要每次同步都重编。
+
+## 使用方式
+
+在 Actions → **Build ZWRT Firmware** → **Run workflow**：
+
+- `model`：`both` / `skyworth_sk-d840n` / `skyworth_sk-d847n`
+- `mode`：`plugins` / `pure_itb`
+- `ref`：默认 `next`，也可填上游提交 SHA
+
+两个机型会并行跑各自独立的 runner，产物在对应 run 的 Artifacts 里。
+
+## 本地叠加内容
+
+- `Config/plugins-base.config`：插件版基础 `.config`
+- `Config/pure-base.config`：纯净 ITB 基础 `.config`
+- `scripts/prepare_config.py`：切换机型、开关 BTF/插件/Wi-Fi 配置
+- `overlay/zwrt-local-overlay.tar.gz`：从本地验证树打包的插件包
+  - `package/fxfall/honk`
+  - `package/fxfall/luci-app-honk`
+  - `package/fxfall/luci-lib-daeuniverse`
+  - `package/fxfall/luci-app-prism/Makefile`（本地 r27 + 安装 core/ui 的改动）
+  - `package/fxfall/luci-app-prism/root/etc/prism/core/{mihomo,sing-box}`
+  - `package/fxfall/luci-app-prism/root/etc/prism/ui/`
+
+## 注意
+
+- 不写入任何个人配置（LOID / MAC / WiFi / 订阅节点），只编纯上游 + 插件包。
+- 上游 `fxfall/ZWRT` 的 `next` 分支更新后， workflow 默认自动跟 `next`；要固定版本时触发时填 `ref`。

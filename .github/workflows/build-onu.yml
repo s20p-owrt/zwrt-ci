@@ -1,0 +1,55 @@
+name: Build ZWRT Firmware
+
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: "Target model"
+        required: true
+        default: "both"
+        type: choice
+        options:
+          - both
+          - skyworth_sk-d840n
+          - skyworth_sk-d847n
+      mode:
+        description: "Build type (plugins = full sysupgrade; pure_itb = first-flash initramfs only)"
+        required: true
+        default: "plugins"
+        type: choice
+        options:
+          - plugins
+          - pure_itb
+      ref:
+        description: "ZWRT upstream branch/tag/commit (default: next)"
+        required: true
+        default: "next"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: zwrt-build-${{ github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  d840n:
+    name: SK-D840N (${{ inputs.mode }})
+    if: ${{ inputs.model == 'both' || inputs.model == 'skyworth_sk-d840n' }}
+    uses: ./.github/workflows/build-one.yml
+    with:
+      model: skyworth_sk-d840n
+      short: d840n
+      mode: ${{ inputs.mode }}
+      ref: ${{ inputs.ref }}
+
+  d847n:
+    name: SK-D847N (${{ inputs.mode }})
+    if: ${{ inputs.model == 'both' || inputs.model == 'skyworth_sk-d847n' }}
+    uses: ./.github/workflows/build-one.yml
+    with:
+      model: skyworth_sk-d847n
+      short: d847n
+      mode: ${{ inputs.mode }}
+      ref: ${{ inputs.ref }}
