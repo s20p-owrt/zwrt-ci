@@ -20,7 +20,9 @@
   - zmesh 全套、`prplmesh`、`wpad-openssl`、MT7916 Wi-Fi（仅 D847N）
   - `luci-app-flowproxy`、`luci-app-zte-iptv`、`luci-app-zte-sqm`、`luci-app-zte-pon`
   - `luci-theme-aerowrt`、`luci-theme-design`、`v2ray-geoip/geosite` 等
-- **`pure_itb`**：纯净首刷内存版，产出 `*-initramfs.itb`，只在原厂首次刷入时用一次；按约定不要每次同步都重编。
+- **`pure_itb`**：纯净首刷内存版，只在原厂首次刷入时用一次；按约定不要每次同步都重编。产出两个文件：
+  - `*-initramfs.itb`：裸 FIT 镜像
+  - `*-initramfs-zte480.bin`：用上游 `zte-onu-mkfw.py` 加上 480 字节 ZTE 厂商头（magic `99999999…`，偏移 480 为 FIT `d00dfeed`），原厂 zxboot / 已开 telnet 环境可直接引导
 
 ## 使用方式
 
