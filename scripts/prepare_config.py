@@ -13,9 +13,22 @@ import sys
 
 def setv(text: str, key: str, value):
     line = f"{key}={value}" if value is not None else f"# {key} is not set"
-    pat = re.compile(r"^#? *" + re.escape(key) + r"=.*$", re.M)
-    if pat.search(text):
-        return pat.sub(lambda _m: line, text, count=1)
+    # Match both "KEY=..." and "# KEY is not set" lines.  Base configs often
+    # carry "# CONFIG_PACKAGE_xxx is not set" for packages we want to enable.
+    pat = re.compile(r"^(?:# )?" + re.escape(key) + r"(?:=.*| is not set)\s*$", re.M)
+    matches = list(pat.finditer(text))
+    if matches:
+        # Replace the first occurrence, drop any duplicate occurrences so
+        # kconfig cannot see conflicting values for the same symbol.
+        out = []
+        last = 0
+        for i, m in enumerate(matches):
+            out.append(text[last:m.start()])
+            if i == 0:
+                out.append(line)
+            last = m.end()
+        out.append(text[last:])
+        return "".join(out)
     return text + "\n" + line + "\n"
 
 
