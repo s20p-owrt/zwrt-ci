@@ -72,7 +72,7 @@ jobs:
       - name: Apply local plugin overlay
         run: |
           set -euo pipefail
-          tar -xzf ci-src/overlay/zwrt-local-overlay.tar.gz -C zwrt
+          tar -xzf ci-src/overlay/zwrt-local-overlay.tar.gz -C zwrt/package/fxfall
           chmod +x zwrt/package/fxfall/honk/build.sh \
             zwrt/package/fxfall/honk/files/honk.init \
             zwrt/package/fxfall/honk/files/honk.uci-defaults \
@@ -172,6 +172,24 @@ jobs:
           else
             cp "$out/zwrt-zte-zx279133-${model}-initramfs.itb" dist/
             [ -f "$out/zwrt-zte-zx279133-${model}.manifest" ] && cp "$out/zwrt-zte-zx279133-${model}.manifest" dist/
+            # 480-byte ZTE vendor header for stock zxboot / telnet mtd3/mtd6 flashing
+            product="SK-D840N"
+            [ "${{ inputs.short }}" = "d847n" ] && product="SK-D847N"
+            python3 zwrt/target/linux/zte/mkfw/zte-onu-mkfw.py \
+              "$out/zwrt-zte-zx279133-${model}-initramfs.itb" \
+              "dist/zwrt-zte-zx279133-${model}-initramfs-zte480.bin" \
+              --slot-size 0x2000000 \
+              -v "ImmortalWrt 25.12-SNAPSHOT" \
+              -p "$product"
+            MODEL="$model" python3 - <<'PY'
+import os
+from pathlib import Path
+p = Path(f"dist/zwrt-zte-zx279133-{os.environ['MODEL']}-initramfs-zte480.bin")
+b = p.read_bytes()
+assert b[:16].hex() == "999999994444444455555555aaaaaaaa", b[:16].hex()
+assert b[480:484] == bytes.fromhex("d00dfeed"), b[480:484].hex()
+print("verified ZTE 480-byte header:", p.name, len(b), "bytes")
+PY
           fi
           [ -f "$out/sha256sums" ] && cp "$out/sha256sums" "dist/sha256sums-${{ inputs.short }}"
           cp "$out/config.buildinfo" "dist/config.buildinfo-${{ inputs.short }}" 2>/dev/null || true
