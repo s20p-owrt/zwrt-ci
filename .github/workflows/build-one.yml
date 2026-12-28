@@ -103,7 +103,11 @@ jobs:
         working-directory: zwrt
         run: |
           set -euo pipefail
+          echo "== before defconfig =="
+          grep -n 'PACKAGE_tailscale\|PACKAGE_kmod-tun\|PACKAGE_honk=' .config | head -20 || true
           make defconfig
+          echo "== after defconfig =="
+          grep -n 'PACKAGE_tailscale\|PACKAGE_kmod-tun\|PACKAGE_honk=' .config | head -20 || true
           grep -q '^CONFIG_TARGET_PROFILE="DEVICE_skyworth_sk-${{ inputs.short }}"' .config
           grep -q '^CONFIG_TARGET_zte_zx279133_DEVICE_skyworth_sk-${{ inputs.short }}=y' .config
           if [ "${{ inputs.mode }}" = "plugins" ]; then
