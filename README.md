@@ -32,7 +32,14 @@
 - `mode`：`plugins` / `pure_itb`
 - `ref`：默认 `next`，也可填上游提交 SHA
 
-两个机型会并行跑各自独立的 runner，产物在对应 run 的 Artifacts 里。
+两个机型会并行跑各自独立的 runner，产物在对应 run 的 Artifacts 里，并自动发布到 GitHub Releases。
+
+## 自动同步上游
+
+- 每天北京时间 **03:00**（UTC 19:00）定时检查 `fxfall/ZWRT` 的 `next` 分支
+- 与最近一次 `zwrt-plugins-*` Release 中记录的上游 commit 对比
+- 有更新：自动编译两个机型的 `plugins` 插件版并发布 Release；无更新：直接跳过
+- 定时任务只编插件版 sysupgrade，不会重编首刷 ITB
 
 ## 本地叠加内容
 
