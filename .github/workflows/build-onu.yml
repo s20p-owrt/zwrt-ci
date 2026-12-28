@@ -25,6 +25,9 @@ on:
         required: true
         default: "next"
         type: string
+  schedule:
+    # 19:00 UTC = 03:00 Asia/Shanghai (next day)
+    - cron: "0 19 * * *"
 
 permissions:
   contents: write
@@ -34,30 +37,64 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  check:
+    name: Check upstream
+    runs-on: ubuntu-latest
+    outputs:
+      should_build: ${{ steps.check.outputs.should_build }}
+      short: ${{ steps.check.outputs.short }}
+    steps:
+      - name: Check fxfall/ZWRT next against latest plugins Release
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" != "schedule" ]; then
+            echo "Manual run; build will proceed."
+            echo "should_build=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          sha=$(git ls-remote https://github.com/fxfall/ZWRT.git refs/heads/next | awk '{print $1}')
+          short=${sha:0:8}
+          echo "short=$short" >> "$GITHUB_OUTPUT"
+          latest_body=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 20 \
+            --json tagName,body \
+            --jq '[.[] | select(.tagName | startswith("zwrt-plugins-"))][0].body // ""' 2>/dev/null || true)
+          if printf '%s\n' "$latest_body" | grep -q "$short"; then
+            echo "Upstream unchanged at $short; skipping scheduled build."
+            echo "should_build=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "Upstream next is $sha; scheduled build will run."
+            echo "should_build=true" >> "$GITHUB_OUTPUT"
+          fi
+
   d840n:
-    name: SK-D840N (${{ inputs.mode }})
-    if: ${{ inputs.model == 'both' || inputs.model == 'skyworth_sk-d840n' }}
+    name: SK-D840N (${{ github.event_name == 'schedule' && 'plugins' || inputs.mode }})
+    needs: check
+    if: ${{ needs.check.outputs.should_build == 'true' && (github.event_name == 'schedule' || inputs.model == 'both' || inputs.model == 'skyworth_sk-d840n') }}
     uses: ./.github/workflows/build-one.yml
     with:
       model: skyworth_sk-d840n
       short: d840n
-      mode: ${{ inputs.mode }}
-      ref: ${{ inputs.ref }}
+      mode: ${{ github.event_name == 'schedule' && 'plugins' || inputs.mode }}
+      ref: ${{ github.event_name == 'schedule' && 'next' || inputs.ref }}
 
   d847n:
-    name: SK-D847N (${{ inputs.mode }})
-    if: ${{ inputs.model == 'both' || inputs.model == 'skyworth_sk-d847n' }}
+    name: SK-D847N (${{ github.event_name == 'schedule' && 'plugins' || inputs.mode }})
+    needs: check
+    if: ${{ needs.check.outputs.should_build == 'true' && (github.event_name == 'schedule' || inputs.model == 'both' || inputs.model == 'skyworth_sk-d847n') }}
     uses: ./.github/workflows/build-one.yml
     with:
       model: skyworth_sk-d847n
       short: d847n
-      mode: ${{ inputs.mode }}
-      ref: ${{ inputs.ref }}
+      mode: ${{ github.event_name == 'schedule' && 'plugins' || inputs.mode }}
+      ref: ${{ github.event_name == 'schedule' && 'next' || inputs.ref }}
 
   release:
     name: Publish GitHub Release
-    needs: [d840n, d847n]
-    if: ${{ always() && (needs.d840n.result == 'success' || needs.d847n.result == 'success') }}
+    needs: [check, d840n, d847n]
+    if: ${{ always() && !cancelled() && (needs.d840n.result == 'success' || needs.d847n.result == 'success') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -68,16 +105,27 @@ jobs:
           path: dist
           merge-multiple: true
 
+      - name: Read build metadata
+        run: |
+          set -euo pipefail
+          sha=$(grep -h '^upstream=' dist/build-info-*.txt | head -1 | cut -d= -f2 || true)
+          echo "UPSTREAM_SHA=$sha" >> "$GITHUB_ENV"
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            echo "BUILD_MODE=plugins" >> "$GITHUB_ENV"
+          else
+            echo "BUILD_MODE=${{ inputs.mode }}" >> "$GITHUB_ENV"
+          fi
+
       - name: Publish Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: zwrt-${{ inputs.mode }}-r${{ github.run_number }}
-          name: ZWRT ${{ inputs.mode }} build #${{ github.run_number }}
+          tag_name: zwrt-${{ env.BUILD_MODE }}-r${{ github.run_number }}
+          name: ZWRT ${{ env.BUILD_MODE }} build #${{ github.run_number }}
           files: dist/*
           body: |
-            ZWRT 云端编译产物（${{ inputs.mode }}）
+            ZWRT 云端编译产物（${{ env.BUILD_MODE }}）
 
-            - 上游：fxfall/ZWRT @ ${{ inputs.ref }}
+            - 上游：fxfall/ZWRT @ ${{ env.UPSTREAM_SHA }}
             - 运行：${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
             `plugins` 为完整插件版 sysupgrade；`pure_itb` 含裸 initramfs.itb 与带 480 字节 ZTE 头的 initramfs-zte480.bin。
