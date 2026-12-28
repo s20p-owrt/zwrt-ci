@@ -129,3 +129,36 @@ jobs:
             - 运行：${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
             `plugins` 为完整插件版 sysupgrade；`pure_itb` 含裸 initramfs.itb 与带 480 字节 ZTE 头的 initramfs-zte480.bin。
+
+      - name: Keep only latest Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          current="zwrt-${BUILD_MODE}-r${GITHUB_RUN_NUMBER}"
+          echo "Current release: $current"
+          mkdir -p carry
+          if [ "$BUILD_MODE" = "plugins" ]; then
+            for tag in $(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName --jq '.[].tagName'); do
+              [ "$tag" = "$current" ] && continue
+              case "$tag" in zwrt-*) ;; *) continue ;; esac
+              while IFS= read -r name; do
+                [ -z "$name" ] && continue
+                case "$name" in
+                  *initramfs*|SHA256SUMS-itb.txt)
+                    echo "Carrying forward $tag/$name"
+                    gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "$name" --dir carry --clobber
+                    ;;
+                esac
+              done < <(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')
+            done
+            if [ -n "$(ls -A carry 2>/dev/null)" ]; then
+              gh release upload "$current" carry/* --repo "$GITHUB_REPOSITORY" --clobber
+            fi
+          fi
+          for tag in $(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName --jq '.[].tagName'); do
+            [ "$tag" = "$current" ] && continue
+            case "$tag" in
+              zwrt-*) echo "Deleting old release $tag"; gh release delete "$tag" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag ;;
+            esac
+          done
