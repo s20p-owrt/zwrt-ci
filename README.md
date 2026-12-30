@@ -20,6 +20,7 @@
   - zmesh 全套、`prplmesh`、`wpad-openssl`、MT7916 Wi-Fi（仅 D847N）
   - `luci-app-flowproxy`、`luci-app-zte-iptv`、`luci-app-zte-sqm`、`luci-app-zte-pon`
   - WOL Ultra（`luci-app-wolultra` + `etherwake`，替代原 `luci-app-wol` 本地唤醒）
+  - Vantage 套件（`luci-theme-vantage`、`luci-app-vantage` 及 aps / tailscale / traffic / updater 扩展和中文包）
   - `luci-theme-aerowrt`、`luci-theme-design`、`v2ray-geoip/geosite` 等
 - **`pure_itb`**：纯净首刷内存版，只在原厂首次刷入时用一次；按约定不要每次同步都重编。产出两个文件：
   - `*-initramfs.itb`：裸 FIT 镜像
@@ -50,6 +51,7 @@
 - `Config/pure-base.config`：纯净 ITB 基础 `.config`
 - `scripts/prepare_config.py`：切换机型、开关 BTF/插件/Wi-Fi 配置
 - `VIKINGYFY/packages`：构建时拉取 `luci-app-wolultra`（WOL Ultra 本地唤醒插件）
+- `anothaDev/luci-theme-vantage`：构建时拉取 Vantage 主题和配套 LuCI 插件
 - `overlay/zwrt-local-overlay.tar.gz`：从本地验证树打包的插件包
   - `package/fxfall/honk`
   - `package/fxfall/luci-app-honk`
