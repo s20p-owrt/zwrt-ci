@@ -51,6 +51,10 @@ COMMON_PLUGINS = [
     # Existing ZWRT plugin set from the reference D847N firmware
     "CONFIG_PACKAGE_luci-app-flowproxy",
     "CONFIG_PACKAGE_luci-i18n-flowproxy-zh-cn",
+    # WOL Ultra (replaces stock local WOL app luci-app-wol)
+    "CONFIG_PACKAGE_luci-app-wolultra",
+    "CONFIG_PACKAGE_luci-i18n-wolultra-zh-cn",
+    "CONFIG_PACKAGE_etherwake",
     "CONFIG_PACKAGE_luci-app-zte-iptv",
     "CONFIG_PACKAGE_luci-i18n-zte-iptv-zh-cn",
     "CONFIG_PACKAGE_luci-app-zte-sqm",
@@ -134,6 +138,8 @@ def main():
         s = setv(s, "CONFIG_KERNEL_BPF_STREAM_PARSER", "y")
         for k in COMMON_PLUGINS:
             s = setv(s, k, "y")
+        # Replace the stock local wake app with luci-app-wolultra.
+        s = setv(s, "CONFIG_PACKAGE_luci-app-wol", None)
         if model == "d847n":
             for k in D847N_WIFI_MESH:
                 s = setv(s, k, "y")
