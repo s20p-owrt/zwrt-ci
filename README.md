@@ -39,8 +39,10 @@
 ## 自动同步上游
 
 - 每天北京时间 **03:00**（UTC 19:00）定时检查 `fxfall/ZWRT` 的 `next` 分支
-- 与最近一次 `zwrt-plugins-*` Release 中记录的上游 commit 对比
-- 有更新：自动编译两个机型的 `plugins` 插件版并发布 Release；无更新：直接跳过
+- 同时检查外部插件上游 `VIKINGYFY/packages` 的 `main`（WOL Ultra）和 `anothaDev/luci-theme-vantage` 的 `main`（Vantage 套件）
+- 与最近一次 `zwrt-plugins-*` Release 中记录的三个上游 commit 对比
+- 任一上游有更新：自动编译两个机型的 `plugins` 插件版并发布 Release；全部无更新：直接跳过
+- 每次编译都会重新拉取三个上游的最新提交，不使用固定旧版本
 - 只保留最新一个 Release，旧的 `zwrt-*` Release 和 tag 会自动删除
 - 发布新版插件版时会自动把旧的 4 个首刷 ITB 附件带过来，不会丢
 - 定时任务只编插件版 sysupgrade，不会重编首刷 ITB
