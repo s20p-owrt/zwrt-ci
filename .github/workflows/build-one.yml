@@ -87,6 +87,17 @@ jobs:
           rm -rf zwrt/package/luci-app-wolultra
           cp -a /tmp/vikingyfy-packages/luci-app-wolultra zwrt/package/
 
+      - name: Add Vantage packages
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --single-branch --branch main \
+            https://github.com/anothaDev/luci-theme-vantage.git /tmp/luci-theme-vantage
+          for p in luci-theme-vantage luci-app-vantage luci-app-vantage-aps \
+                   luci-app-vantage-tailscale luci-app-vantage-traffic luci-app-vantage-updater; do
+            rm -rf "zwrt/package/$p"
+            cp -a "/tmp/luci-theme-vantage/$p" zwrt/package/
+          done
+
       - name: Update and install feeds
         working-directory: zwrt
         run: |
@@ -124,7 +135,13 @@ jobs:
                      CONFIG_PACKAGE_luci-theme-aerowrt CONFIG_PACKAGE_kmod-nft-queue \
                      CONFIG_PACKAGE_kmod-nfnetlink-queue \
                      CONFIG_PACKAGE_luci-app-wolultra CONFIG_PACKAGE_luci-i18n-wolultra-zh-cn \
-                     CONFIG_PACKAGE_etherwake; do
+                     CONFIG_PACKAGE_etherwake \
+                     CONFIG_PACKAGE_luci-theme-vantage CONFIG_PACKAGE_luci-i18n-vantage-theme-zh-cn \
+                     CONFIG_PACKAGE_luci-app-vantage CONFIG_PACKAGE_luci-i18n-vantage-zh-cn \
+                     CONFIG_PACKAGE_luci-app-vantage-aps CONFIG_PACKAGE_luci-i18n-vantage-aps-zh-cn \
+                     CONFIG_PACKAGE_luci-app-vantage-tailscale CONFIG_PACKAGE_luci-i18n-vantage-tailscale-zh-cn \
+                     CONFIG_PACKAGE_luci-app-vantage-traffic CONFIG_PACKAGE_luci-i18n-vantage-traffic-zh-cn \
+                     CONFIG_PACKAGE_luci-app-vantage-updater CONFIG_PACKAGE_luci-i18n-vantage-updater-zh-cn; do
               grep -q "^${k}=y" .config || { echo "MISSING $k"; exit 1; }
             done
             ! grep -q '^CONFIG_PACKAGE_luci-app-wol=y' .config || { echo "old luci-app-wol still enabled"; exit 1; }
@@ -141,7 +158,7 @@ jobs:
             ! grep -q '^CONFIG_PACKAGE_honk=y' .config
           fi
           echo "== selected plugin packages =="
-          grep -E '^CONFIG_PACKAGE_(honk|luci-app-honk|luci-app-prism|luci-lib-daeuniverse|tailscale|luci-app-tailscale-community|luci-app-flowproxy|luci-app-zmesh|zmeshd|zmesh-agent|zmesh-backhaul|prplmesh|wpad-openssl|luci-theme-aerowrt|luci-app-zte-iptv|luci-app-zte-sqm|luci-app-zte-pon|luci-theme-design|luci-app-wolultra|luci-i18n-wolultra-zh-cn|etherwake|kmod-mt7915e|kmod-mt7916-firmware)=' .config || true
+          grep -E '^CONFIG_PACKAGE_(honk|luci-app-honk|luci-app-prism|luci-lib-daeuniverse|tailscale|luci-app-tailscale-community|luci-app-flowproxy|luci-app-zmesh|zmeshd|zmesh-agent|zmesh-backhaul|prplmesh|wpad-openssl|luci-theme-aerowrt|luci-app-zte-iptv|luci-app-zte-sqm|luci-app-zte-pon|luci-theme-design|luci-app-wolultra|luci-i18n-wolultra-zh-cn|etherwake|luci-theme-vantage|luci-i18n-vantage-theme-zh-cn|luci-app-vantage|luci-i18n-vantage-zh-cn|luci-app-vantage-aps|luci-i18n-vantage-aps-zh-cn|luci-app-vantage-tailscale|luci-i18n-vantage-tailscale-zh-cn|luci-app-vantage-traffic|luci-i18n-vantage-traffic-zh-cn|luci-app-vantage-updater|luci-i18n-vantage-updater-zh-cn|kmod-mt7915e|kmod-mt7916-firmware)=' .config || true
 
       - name: Cache downloads
         uses: actions/cache@v4
