@@ -79,6 +79,14 @@ jobs:
             zwrt/package/fxfall/luci-app-prism/root/etc/prism/core/mihomo \
             zwrt/package/fxfall/luci-app-prism/root/etc/prism/core/sing-box
 
+      - name: Add WOL Ultra package
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --single-branch --branch main \
+            https://github.com/VIKINGYFY/packages.git /tmp/vikingyfy-packages
+          rm -rf zwrt/package/luci-app-wolultra
+          cp -a /tmp/vikingyfy-packages/luci-app-wolultra zwrt/package/
+
       - name: Update and install feeds
         working-directory: zwrt
         run: |
@@ -114,9 +122,12 @@ jobs:
                      CONFIG_PACKAGE_luci-app-flowproxy CONFIG_PACKAGE_luci-app-zte-iptv \
                      CONFIG_PACKAGE_luci-app-zte-sqm CONFIG_PACKAGE_luci-app-zte-pon \
                      CONFIG_PACKAGE_luci-theme-aerowrt CONFIG_PACKAGE_kmod-nft-queue \
-                     CONFIG_PACKAGE_kmod-nfnetlink-queue; do
+                     CONFIG_PACKAGE_kmod-nfnetlink-queue \
+                     CONFIG_PACKAGE_luci-app-wolultra CONFIG_PACKAGE_luci-i18n-wolultra-zh-cn \
+                     CONFIG_PACKAGE_etherwake; do
               grep -q "^${k}=y" .config || { echo "MISSING $k"; exit 1; }
             done
+            ! grep -q '^CONFIG_PACKAGE_luci-app-wol=y' .config || { echo "old luci-app-wol still enabled"; exit 1; }
             if [ "${{ inputs.short }}" = "d847n" ]; then
               for k in CONFIG_PACKAGE_kmod-mt7915e CONFIG_PACKAGE_kmod-mt7916-firmware \
                        CONFIG_PACKAGE_wpad-openssl CONFIG_PACKAGE_prplmesh \
@@ -130,7 +141,7 @@ jobs:
             ! grep -q '^CONFIG_PACKAGE_honk=y' .config
           fi
           echo "== selected plugin packages =="
-          grep -E '^CONFIG_PACKAGE_(honk|luci-app-honk|luci-app-prism|luci-lib-daeuniverse|tailscale|luci-app-tailscale-community|luci-app-flowproxy|luci-app-zmesh|zmeshd|zmesh-agent|zmesh-backhaul|prplmesh|wpad-openssl|luci-theme-aerowrt|luci-app-zte-iptv|luci-app-zte-sqm|luci-app-zte-pon|luci-theme-design|kmod-mt7915e|kmod-mt7916-firmware)=' .config || true
+          grep -E '^CONFIG_PACKAGE_(honk|luci-app-honk|luci-app-prism|luci-lib-daeuniverse|tailscale|luci-app-tailscale-community|luci-app-flowproxy|luci-app-zmesh|zmeshd|zmesh-agent|zmesh-backhaul|prplmesh|wpad-openssl|luci-theme-aerowrt|luci-app-zte-iptv|luci-app-zte-sqm|luci-app-zte-pon|luci-theme-design|luci-app-wolultra|luci-i18n-wolultra-zh-cn|etherwake|kmod-mt7915e|kmod-mt7916-firmware)=' .config || true
 
       - name: Cache downloads
         uses: actions/cache@v4
