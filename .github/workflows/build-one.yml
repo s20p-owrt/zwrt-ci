@@ -86,6 +86,7 @@ jobs:
             https://github.com/VIKINGYFY/packages.git /tmp/vikingyfy-packages
           rm -rf zwrt/package/luci-app-wolultra
           cp -a /tmp/vikingyfy-packages/luci-app-wolultra zwrt/package/
+          echo "VIKINGYFY_SHA=$(git -C /tmp/vikingyfy-packages rev-parse HEAD)" >> "$GITHUB_ENV"
 
       - name: Add Vantage packages
         run: |
@@ -97,6 +98,7 @@ jobs:
             rm -rf "zwrt/package/$p"
             cp -a "/tmp/luci-theme-vantage/$p" zwrt/package/
           done
+          echo "VANTAGE_SHA=$(git -C /tmp/luci-theme-vantage rev-parse HEAD)" >> "$GITHUB_ENV"
 
       - name: Update and install feeds
         working-directory: zwrt
@@ -215,6 +217,8 @@ jobs:
           cp "$out/config.buildinfo" "dist/config.buildinfo-${{ inputs.short }}" 2>/dev/null || true
           cp "$out/feeds.buildinfo" "dist/feeds.buildinfo-${{ inputs.short }}" 2>/dev/null || true
           echo "upstream=$UPSTREAM_SHA" > "dist/build-info-${{ inputs.short }}.txt"
+          echo "vikingyfy_packages=${VIKINGYFY_SHA:-unknown}" >> "dist/build-info-${{ inputs.short }}.txt"
+          echo "vantage=${VANTAGE_SHA:-unknown}" >> "dist/build-info-${{ inputs.short }}.txt"
           echo "model=${model}" >> "dist/build-info-${{ inputs.short }}.txt"
           echo "mode=${{ inputs.mode }}" >> "dist/build-info-${{ inputs.short }}.txt"
           cd dist
