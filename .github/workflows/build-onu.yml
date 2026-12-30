@@ -44,7 +44,7 @@ jobs:
       should_build: ${{ steps.check.outputs.should_build }}
       short: ${{ steps.check.outputs.short }}
     steps:
-      - name: Check fxfall/ZWRT next against latest plugins Release
+      - name: Check ZWRT and plugin upstreams against latest plugins Release
         id: check
         env:
           GH_TOKEN: ${{ github.token }}
@@ -55,17 +55,33 @@ jobs:
             echo "should_build=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          sha=$(git ls-remote https://github.com/fxfall/ZWRT.git refs/heads/next | awk '{print $1}')
-          short=${sha:0:8}
+          zwrt_sha=$(git ls-remote https://github.com/fxfall/ZWRT.git refs/heads/next | awk '{print $1}')
+          wol_sha=$(git ls-remote https://github.com/VIKINGYFY/packages.git refs/heads/main | awk '{print $1}')
+          vantage_sha=$(git ls-remote https://github.com/anothaDev/luci-theme-vantage.git refs/heads/main | awk '{print $1}')
+          for item in "ZWRT=$zwrt_sha" "VIKINGYFY/packages=$wol_sha" "anothaDev/luci-theme-vantage=$vantage_sha"; do
+            [ -n "${item#*=}" ] || { echo "Failed to resolve upstream: ${item%%=*}"; exit 1; }
+          done
+          short=${zwrt_sha:0:8}
           echo "short=$short" >> "$GITHUB_OUTPUT"
           latest_body=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 20 \
             --json tagName,body \
             --jq '[.[] | select(.tagName | startswith("zwrt-plugins-"))][0].body // ""' 2>/dev/null || true)
-          if printf '%s\n' "$latest_body" | grep -q "$short"; then
-            echo "Upstream unchanged at $short; skipping scheduled build."
+          changed=0
+          for item in "ZWRT=$zwrt_sha" "VIKINGYFY/packages=$wol_sha" "anothaDev/luci-theme-vantage=$vantage_sha"; do
+            name=${item%%=*}
+            sha=${item#*=}
+            if printf '%s\n' "$latest_body" | grep -q "$sha"; then
+              echo "$name unchanged at $sha"
+            else
+              echo "$name changed or missing in latest release: $sha"
+              changed=1
+            fi
+          done
+          if [ "$changed" -eq 0 ]; then
+            echo "ZWRT and plugin upstreams unchanged; skipping scheduled build."
             echo "should_build=false" >> "$GITHUB_OUTPUT"
           else
-            echo "Upstream next is $sha; scheduled build will run."
+            echo "Upstream changes detected; scheduled build will run."
             echo "should_build=true" >> "$GITHUB_OUTPUT"
           fi
 
@@ -110,6 +126,10 @@ jobs:
           set -euo pipefail
           sha=$(grep -h '^upstream=' dist/build-info-*.txt | head -1 | cut -d= -f2 || true)
           echo "UPSTREAM_SHA=$sha" >> "$GITHUB_ENV"
+          wol_sha=$(grep -h '^vikingyfy_packages=' dist/build-info-*.txt | head -1 | cut -d= -f2 || true)
+          echo "VIKINGYFY_SHA=$wol_sha" >> "$GITHUB_ENV"
+          vantage_sha=$(grep -h '^vantage=' dist/build-info-*.txt | head -1 | cut -d= -f2 || true)
+          echo "VANTAGE_SHA=$vantage_sha" >> "$GITHUB_ENV"
           if [ "${{ github.event_name }}" = "schedule" ]; then
             echo "BUILD_MODE=plugins" >> "$GITHUB_ENV"
           else
@@ -126,6 +146,8 @@ jobs:
             ZWRT 云端编译产物（${{ env.BUILD_MODE }}）
 
             - 上游：fxfall/ZWRT @ ${{ env.UPSTREAM_SHA }}
+            - WOL Ultra 上游：VIKINGYFY/packages @ ${{ env.VIKINGYFY_SHA }}
+            - Vantage 上游：anothaDev/luci-theme-vantage @ ${{ env.VANTAGE_SHA }}
             - 运行：${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
             `plugins` 为完整插件版 sysupgrade；`pure_itb` 含裸 initramfs.itb 与带 480 字节 ZTE 头的 initramfs-zte480.bin。
