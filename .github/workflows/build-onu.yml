@@ -21,9 +21,9 @@ on:
           - plugins
           - pure_itb
       ref:
-        description: "ZWRT upstream branch/tag/commit (default: next)"
+        description: "ZWRT upstream branch/tag/commit (default: master)"
         required: true
-        default: "next"
+        default: "master"
         type: string
   schedule:
     # 19:00 UTC = 03:00 Asia/Shanghai (next day)
@@ -43,6 +43,7 @@ jobs:
     outputs:
       should_build: ${{ steps.check.outputs.should_build }}
       short: ${{ steps.check.outputs.short }}
+      default_ref: ${{ steps.check.outputs.default_ref }}
     steps:
       - name: Check ZWRT and plugin upstreams against latest plugins Release
         id: check
@@ -50,12 +51,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          default_ref=$(git ls-remote --symref https://github.com/fxfall/ZWRT.git HEAD | awk '/^ref:/ {print $2; exit}')
+          default_ref=${default_ref#refs/heads/}
+          [ -n "$default_ref" ] || { echo "Failed to resolve ZWRT default branch"; exit 1; }
+          echo "default_ref=$default_ref" >> "$GITHUB_OUTPUT"
+          echo "ZWRT default branch: $default_ref"
           if [ "${{ github.event_name }}" != "schedule" ]; then
             echo "Manual run; build will proceed."
             echo "should_build=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          zwrt_sha=$(git ls-remote https://github.com/fxfall/ZWRT.git refs/heads/next | awk '{print $1}')
+          zwrt_sha=$(git ls-remote https://github.com/fxfall/ZWRT.git "refs/heads/$default_ref" | awk '{print $1}')
           wol_sha=$(git ls-remote https://github.com/VIKINGYFY/packages.git refs/heads/main | awk '{print $1}')
           vantage_sha=$(git ls-remote https://github.com/anothaDev/luci-theme-vantage.git refs/heads/main | awk '{print $1}')
           for item in "ZWRT=$zwrt_sha" "VIKINGYFY/packages=$wol_sha" "anothaDev/luci-theme-vantage=$vantage_sha"; do
@@ -94,7 +100,7 @@ jobs:
       model: skyworth_sk-d840n
       short: d840n
       mode: ${{ github.event_name == 'schedule' && 'plugins' || inputs.mode }}
-      ref: ${{ github.event_name == 'schedule' && 'next' || inputs.ref }}
+      ref: ${{ github.event_name == 'schedule' && needs.check.outputs.default_ref || inputs.ref }}
 
   d847n:
     name: SK-D847N (${{ github.event_name == 'schedule' && 'plugins' || inputs.mode }})
@@ -105,7 +111,7 @@ jobs:
       model: skyworth_sk-d847n
       short: d847n
       mode: ${{ github.event_name == 'schedule' && 'plugins' || inputs.mode }}
-      ref: ${{ github.event_name == 'schedule' && 'next' || inputs.ref }}
+      ref: ${{ github.event_name == 'schedule' && needs.check.outputs.default_ref || inputs.ref }}
 
   release:
     name: Publish GitHub Release
