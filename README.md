@@ -32,13 +32,13 @@
 
 - `model`：`both` / `skyworth_sk-d840n` / `skyworth_sk-d847n`
 - `mode`：`plugins` / `pure_itb`
-- `ref`：默认 `next`，也可填上游提交 SHA
+- `ref`：默认 `master`，也可填上游提交 SHA
 
 两个机型会并行跑各自独立的 runner，产物在对应 run 的 Artifacts 里，并自动发布到 GitHub Releases。
 
 ## 自动同步上游
 
-- 每天北京时间 **03:00**（UTC 19:00）定时检查 `fxfall/ZWRT` 的 `next` 分支
+- 每天北京时间 **03:00**（UTC 19:00）定时检查 `fxfall/ZWRT` 的默认分支（当前为 `master`，自动跟随上游默认分支）
 - 同时检查外部插件上游 `VIKINGYFY/packages` 的 `main`（WOL Ultra）和 `anothaDev/luci-theme-vantage` 的 `main`（Vantage 套件）
 - 与最近一次 `zwrt-plugins-*` Release 中记录的三个上游 commit 对比
 - 任一上游有更新：自动编译两个机型的 `plugins` 插件版并发布 Release；全部无更新：直接跳过
@@ -65,4 +65,4 @@
 ## 注意
 
 - 不写入任何个人配置（LOID / MAC / WiFi / 订阅节点），只编纯上游 + 插件包。
-- 上游 `fxfall/ZWRT` 的 `next` 分支更新后， workflow 默认自动跟 `next`；要固定版本时触发时填 `ref`。
+- 上游 `fxfall/ZWRT` 默认分支（当前为 `master`）更新后， workflow 自动跟随上游默认分支；要固定版本时触发时填 `ref`。
