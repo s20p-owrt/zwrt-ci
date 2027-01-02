@@ -54,13 +54,13 @@
 - `scripts/prepare_config.py`：切换机型、开关 BTF/插件/Wi-Fi 配置
 - `VIKINGYFY/packages`：构建时拉取 `luci-app-wolultra`（WOL Ultra 本地唤醒插件）
 - `anothaDev/luci-theme-vantage`：构建时拉取 Vantage 主题和配套 LuCI 插件
-- `overlay/zwrt-local-overlay.tar.gz`：从本地验证树打包的插件包
+- `overlay/zwrt-local-overlay.tar.gz`：从本地验证树打包的插件包（`luci-app-prism` 不再覆盖上游 Makefile/脚本/页面，只在构建时追加本地 core/ui 资源和安装行）
   - `package/fxfall/honk`
   - `package/fxfall/luci-app-honk`
   - `package/fxfall/luci-lib-daeuniverse`
-  - `package/fxfall/luci-app-prism/Makefile`（本地 r27 + 安装 core/ui 的改动）
   - `package/fxfall/luci-app-prism/root/etc/prism/core/{mihomo,sing-box}`
   - `package/fxfall/luci-app-prism/root/etc/prism/ui/`
+- `scripts/inject_prism_assets.py`：在构建时把上述 Prism core/ui 安装行注入上游最新的 `luci-app-prism/Makefile`，保证 Prism 的依赖、脚本和页面跟随 `fxfall/ZWRT` 上游更新
 
 ## 注意
 

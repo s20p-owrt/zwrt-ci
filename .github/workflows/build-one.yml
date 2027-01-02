@@ -73,6 +73,8 @@ jobs:
         run: |
           set -euo pipefail
           tar -xzf ci-src/overlay/zwrt-local-overlay.tar.gz -C zwrt/package/fxfall
+          python3 ci-src/scripts/inject_prism_assets.py \
+            zwrt/package/fxfall/luci-app-prism/Makefile
           chmod +x zwrt/package/fxfall/honk/build.sh \
             zwrt/package/fxfall/honk/files/honk.init \
             zwrt/package/fxfall/honk/files/honk.uci-defaults \
@@ -189,6 +191,17 @@ jobs:
             tail -120 build.log
             exit "$rc"
           fi
+
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zwrt-buildlog-${{ inputs.short }}-${{ inputs.mode }}-${{ github.run_attempt }}
+          path: |
+            zwrt/build.log
+            zwrt/logs
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Collect artifacts
         run: |
